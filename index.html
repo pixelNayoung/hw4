@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>HW4 — Neural Radiance Fields | COMS4732W Computer Vision 2</title>
+    <style>
+      :root {
+        --sage: #9caf88;
+        --sage-light: #e8ede4;
+        --sage-lighter: #f4f6f2;
+        --sage-dark: #7a9166;
+        --text: #1a1a1a;
+        --muted: #666;
+        --border: #ddd;
+        --code-bg: #f0f2ee;
+        --bg: #ffffff;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        font-family: Arial, Helvetica, sans-serif;
+        color: var(--text);
+        background: var(--bg);
+        line-height: 1.7;
+      }
+
+      .layout {
+        display: flex;
+        min-height: 100vh;
+      }
+
+      .sidebar {
+        width: 260px;
+        min-width: 260px;
+        padding: 36px 24px 40px 28px;
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow-y: auto;
+        border-right: 1px solid var(--border);
+        background: var(--bg);
+      }
+      .sidebar-label {
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 2px;
+        color: var(--sage);
+        text-transform: uppercase;
+        margin-bottom: 18px;
+      }
+      .sidebar ul {
+        list-style: none;
+        padding: 0;
+      }
+      .sidebar li {
+        margin-bottom: 0;
+      }
+      .sidebar a {
+        display: block;
+        padding: 8px 14px;
+        border-radius: 8px;
+        font-size: 0.92rem;
+        color: var(--muted);
+        text-decoration: none;
+        transition: all 0.15s ease;
+        line-height: 1.4;
+      }
+      .sidebar a:hover {
+        color: var(--text);
+        background: var(--sage-lighter);
+      }
+      .sidebar a.active {
+        color: var(--text);
+        font-weight: 700;
+        background: var(--sage-light);
+      }
+      /* Sub-items */
+      .sidebar .sub {
+        padding-left: 28px;
+        font-size: 0.85rem;
+      }
+
+      .main {
+        flex: 1;
+        max-width: 780px;
+        padding: 48px 48px 100px;
+      }
+
+      h1 {
+        font-family: Arial, Helvetica, sans-serif;
+        font-size: 2.1rem;
+        font-weight: 700;
+        margin-bottom: 4px;
+        letter-spacing: -0.5px;
+      }
+      .subtitle {
+        color: var(--muted);
+        font-size: 1rem;
+        margin-bottom: 48px;
+      }
+      h2 {
+        font-size: 1.45rem;
+        font-weight: 700;
+        margin-top: 64px;
+        margin-bottom: 10px;
+        padding-bottom: 10px;
+        border-bottom: 2.5px solid var(--sage);
+        scroll-margin-top: 24px;
+      }
+      h3 {
+        font-size: 1.08rem;
+        font-weight: 700;
+        margin-top: 36px;
+        margin-bottom: 8px;
+        color: var(--sage-dark);
+        scroll-margin-top: 24px;
+      }
+      p,
+      li {
+        margin-bottom: 10px;
+      }
+      ul {
+        padding-left: 22px;
+      }
+      code {
+        font-family: "Menlo", "Consolas", monospace;
+        font-size: 0.86em;
+        background: var(--code-bg);
+        padding: 2px 6px;
+        border-radius: 4px;
+      }
+
+      .info-box {
+        background: var(--sage-lighter);
+        border-left: 4px solid var(--sage);
+        padding: 16px 20px;
+        margin: 16px 0 24px;
+        border-radius: 0 8px 8px 0;
+      }
+      .info-box p {
+        margin-bottom: 4px;
+      }
+
+      /* ── Figures ── */
+      .fig {
+        margin: 20px 0 28px;
+        text-align: center;
+      }
+      .fig img,
+      .fig video {
+        max-width: 100%;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+      }
+      .fig-caption {
+        font-size: 0.85rem;
+        color: var(--muted);
+        margin-top: 6px;
+        font-style: italic;
+      }
+
+      .img-row {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        justify-content: center;
+        margin: 16px 0;
+      }
+      .img-row img {
+        max-width: 48%;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+      }
+      .img-row-3 img {
+        max-width: 31%;
+      }
+
+      .grid-2x2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        margin: 16px 0;
+      }
+      .grid-2x2 img {
+        width: 100%;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+      }
+
+      table {
+        border-collapse: collapse;
+        margin: 12px 0 20px;
+        width: 100%;
+        font-size: 0.93rem;
+      }
+      th,
+      td {
+        border: 1px solid var(--border);
+        padding: 8px 14px;
+        text-align: left;
+      }
+      th {
+        background: var(--sage-lighter);
+        font-weight: 700;
+      }
+
+      /* ── Mobile ── */
+      @media (max-width: 900px) {
+        .sidebar {
+          display: none;
+        }
+        .main {
+          padding: 28px 18px 80px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="layout">
+      <!--  SIDEBAR  -->
+      <nav class="sidebar">
+        <div class="sidebar-label">Contents</div>
+        <ul>
+          <li><a href="#part1" data-section="part1">Part 1: 2D Neural Field</a></li>
+          <li><a href="#p1-arch" data-section="p1-arch" class="sub">Model Architecture</a></li>
+          <li>
+            <a href="#p1-test" data-section="p1-test" class="sub">Progression — Test Image</a>
+          </li>
+          <li><a href="#p1-my" data-section="p1-my" class="sub">Progression — My Image</a></li>
+          <li><a href="#p1-grid" data-section="p1-grid" class="sub">Hyperparameter Grid</a></li>
+          <li><a href="#p1-psnr" data-section="p1-psnr" class="sub">PSNR Curve</a></li>
+
+          <li style="margin-top: 12px">
+            <a href="#part2" data-section="part2">Part 2: 3D NeRF</a>
+          </li>
+          <li><a href="#p2-impl" data-section="p2-impl" class="sub">Implementation</a></li>
+          <li><a href="#p2-viser" data-section="p2-viser" class="sub">Viser Visualization</a></li>
+          <li><a href="#p2-prog" data-section="p2-prog" class="sub">Training Progression</a></li>
+          <li><a href="#p2-psnr" data-section="p2-psnr" class="sub">Validation PSNR</a></li>
+          <li><a href="#p2-loss" data-section="p2-loss" class="sub">Training Loss</a></li>
+          <li><a href="#p2-orbit" data-section="p2-orbit" class="sub">Orbit Rendering</a></li>
+          <li>
+            <a href="#p2-renders" data-section="p2-renders" class="sub">Intermediate Renders</a>
+          </li>
+        </ul>
+      </nav>
+
+      <!--  MAIN  -->
+      <main class="main">
+        <h1>Homework 4: Neural Radiance Fields</h1>
+        <p class="subtitle">COMS4732W: Computer Vision 2</p>
+
+        <!--  PART 1  -->
+        <h2 id="part1">Part 1: Fit a Neural Field to a 2D Image</h2>
+
+        <h3 id="p1-arch">Model Architecture</h3>
+        <p>
+          The 2D neural field maps normalized pixel coordinates <code>(u, v)</code> to RGB color
+          values <code>(r, g, b)</code> using a sinusoidal positional encoding (PE) followed by an
+          MLP.
+        </p>
+
+        <div class="info-box">
+          <p>
+            <strong>Positional Encoding:</strong> PE(x) = {x, sin(2<sup>0</sup>πx),
+            cos(2<sup>0</sup>πx), …, sin(2<sup>L−1</sup>πx), cos(2<sup>L−1</sup>πx)}
+          </p>
+          <p><strong>Input dimension (after PE):</strong> 2 × (1 + 2L) — e.g., 42 for L=10</p>
+          <p>
+            <strong>MLP:</strong> Linear(PE_dim → W) → ReLU → Linear(W → W) → ReLU → Linear(W → W) →
+            ReLU → Linear(W → 3) → Sigmoid
+          </p>
+          <p><strong>Optimizer:</strong> Adam, lr = 1e-2</p>
+          <p><strong>Training:</strong> 2000 iterations, batch size 10,000 pixels</p>
+          <p><strong>Loss:</strong> MSE between predicted and ground-truth RGB</p>
+        </div>
+
+        <h3 id="p1-test">Training Progression — Test Image (Fox)</h3>
+        <div class="fig">
+          <img src="test_image.jpg" alt="Test image" style="max-width: 300px" />
+          <div class="fig-caption">Ground truth test image</div>
+        </div>
+        <div class="fig">
+          <img
+            src="part1_results_test/L10_W256/progression.png"
+            alt="Test image training progression"
+          />
+          <div class="fig-caption">Training progression on test image (L=10, W=256)</div>
+        </div>
+
+        <h3 id="p1-my">Training Progression — My Image (Cat)</h3>
+        <div class="fig">
+          <img src="my_img.jpg" alt="My image" style="max-width: 300px" />
+          <div class="fig-caption">Ground truth — my own image</div>
+        </div>
+        <div class="fig">
+          <img
+            src="part1_results_myimg/L10_W256/progression.png"
+            alt="My image training progression"
+          />
+          <div class="fig-caption">Training progression on my image (L=10, W=256)</div>
+        </div>
+
+        <h3 id="p1-grid">Hyperparameter Grid (2×2): PE Frequency (L) × Width (W)</h3>
+        <p>
+          The grid below compares 2 PE frequencies (L=2 vs L=10) and 2 MLP widths (W=32 vs W=256).
+          Lower PE frequency and narrower networks produce blurrier reconstructions — the positional
+          encoding provides the high-frequency detail that the MLP alone cannot capture, and wider
+          networks have more capacity to fit fine details.
+        </p>
+
+        <div class="fig">
+          <img src="part1_results_test/grid.png" alt="2x2 grid test image" />
+          <div class="fig-caption">2×2 grid on test image (Fox)</div>
+        </div>
+        <div class="fig">
+          <img src="part1_results_myimg/grid.png" alt="2x2 grid my image" />
+          <div class="fig-caption">2×2 grid on my image (Cat)</div>
+        </div>
+
+        <h3 id="p1-psnr">PSNR Curve</h3>
+        <div class="fig">
+          <img src="part1_results_test/L10_W256/psnr_curve.png" alt="PSNR curve test image" />
+          <div class="fig-caption">
+            PSNR over training iterations (test image, L=10, W=256, lr=1e-2)
+          </div>
+        </div>
+        <div class="fig">
+          <img src="part1_results_myimg/L10_W256/psnr_curve.png" alt="PSNR curve my image" />
+          <div class="fig-caption">
+            PSNR over training iterations (my image, L=10, W=256, lr=1e-2)
+          </div>
+        </div>
+
+        <!--  PART 2  -->
+        <h2 id="part2">Part 2: Fit a Neural Radiance Field from Multi-view Images</h2>
+
+        <h3 id="p2-impl">Implementation Overview</h3>
+
+        <p>
+          <strong>Part 2.1 – Rays from Cameras:</strong>
+          The coordinate conversion pipeline (pixel → camera → world) is provided in
+          <code>dataset_3d.py</code>. <code>pixels_to_rays()</code> computes ray origins from the
+          camera translation vector and ray directions via R · K<sup>−1</sup> · [u, v,
+          1]<sup>T</sup>, then normalizes them.
+        </p>
+
+        <p>
+          <strong>Part 2.2 – Sampling:</strong> In <code>RaysData.__init__()</code>, all ray origins
+          and directions are precomputed for every pixel across all training images by looping
+          through each image and calling <code>pixels_to_rays()</code>. UV coordinates are shifted
+          by +0.5 for pixel centers. <code>sample_rays()</code> uses global random indexing across
+          all flattened rays. <code>sample_along_rays()</code> in
+          <code>rendering.py</code> uniformly distributes t-values between near and far, with random
+          perturbation during training and centered placement during evaluation.
+        </p>
+
+        <p>
+          <strong>Part 2.4 – NeRF Model:</strong>
+          The NeRF MLP takes positional-encoded 3D coordinates (L=10, giving 63 dims) through 4
+          layers of Linear(256)+ReLU, concatenates the encoded input as a skip connection, then
+          passes through 4 more Linear(256)+ReLU layers. A density head produces σ via
+          Linear(1)+ReLU, and a feature vector is concatenated with the encoded ray direction (L=4,
+          27 dims) to produce RGB via Linear(256)→ReLU→Linear(128)→ReLU→Linear(3)→Sigmoid.
+        </p>
+
+        <p>
+          <strong>Part 2.5 – Volume Rendering:</strong> Provided in <code>rendering.py</code>. The
+          discrete volume rendering equation accumulates color along rays using transmittance T<sub
+            >i</sub
+          >
+          and alpha values (1 − exp(−σ<sub>i</sub>δ)). <code>predict_rgbs()</code> ties the model
+          forward pass and volume rendering together.
+        </p>
+
+        <div class="info-box">
+          <p><strong>Training hyperparameters:</strong></p>
+          <p>
+            Iterations: 5000 &nbsp;|&nbsp; Batch size: 10,000 rays &nbsp;|&nbsp; lr: 5e-4 (Adam)
+          </p>
+          <p>Near: 2.0 &nbsp;|&nbsp; Far: 6.0 &nbsp;|&nbsp; Samples/ray: 64</p>
+          <p>Trained on Google Colab (T4 GPU)</p>
+        </div>
+
+        <h3 id="p2-viser">Viser Visualization (Rays, Samples &amp; Cameras)</h3>
+        <p>
+          The Viser screenshots below show the training cameras (with frustums and associated
+          images), sampled rays, and the 3D sample points along those rays. Up to 100 rays are
+          plotted from a single training camera to verify correctness.
+        </p>
+        <div class="img-row img-row-3">
+          <img src="viser_overview.png" alt="Viser overview" />
+          <img src="viser_closeup1.png" alt="Viser closeup 1" />
+          <img src="viser_closeup2.png" alt="Viser closeup 2" />
+        </div>
+        <div class="fig">
+          <div class="fig-caption">
+            Viser visualization: overview (left), closeup views (center, right). Camera frustums,
+            sampled rays, and 3D sample points are visible.
+          </div>
+        </div>
+
+        <h3 id="p2-prog">Training Progression</h3>
+        <div class="fig">
+          <img
+            src="part2_results_final/part2_results/training_progression.png"
+            alt="NeRF training progression"
+          />
+          <div class="fig-caption">
+            NeRF training progression: ground truth (leftmost) and predicted novel views at
+            iterations 1, 500, 1000, …, 5000
+          </div>
+        </div>
+
+        <h3 id="p2-psnr">Validation PSNR Curve</h3>
+        <div class="fig">
+          <img src="part2_results_final/part2_results/val_psnr.png" alt="Validation PSNR" />
+          <div class="fig-caption">
+            Validation PSNR over training iterations (6 validation images). Final Val PSNR ≈ 26.39,
+            well above the 23 threshold.
+          </div>
+        </div>
+
+        <h3 id="p2-loss">Training Loss</h3>
+        <div class="fig">
+          <img src="part2_results_final/part2_results/train_loss.png" alt="Training loss" />
+          <div class="fig-caption">MSE training loss over 5000 iterations</div>
+        </div>
+
+        <h3 id="p2-orbit">Spherical Rendering (Orbit GIF)</h3>
+        <p>
+          After training, the NeRF model renders novel views from the 60 provided test camera poses
+          (<code>c2ws_test</code>), producing a smooth orbit around the Lego bulldozer.
+        </p>
+        <div class="fig">
+          <img
+            src="part2_results_final/part2_results/lego_orbit.gif"
+            alt="Lego orbit GIF"
+            style="max-width: 400px"
+          />
+          <div class="fig-caption">
+            Orbit rendering of the Lego scene from test camera poses (5000 iterations, Val PSNR ≈
+            26.39)
+          </div>
+        </div>
+
+        <h3 id="p2-renders">Intermediate Renders</h3>
+        <div class="grid-2x2">
+          <img src="part2_results_final/part2_results/render_00001.png" alt="Render iter 1" />
+          <img src="part2_results_final/part2_results/render_01000.png" alt="Render iter 1000" />
+          <img src="part2_results_final/part2_results/render_03000.png" alt="Render iter 3000" />
+          <img src="part2_results_final/part2_results/render_05000.png" alt="Render iter 5000" />
+        </div>
+        <div class="fig">
+          <div class="fig-caption">Intermediate renders at iterations 1, 1000, 3000, and 5000</div>
+        </div>
+      </main>
+    </div>
+
+    <!--  Scroll-spy script  -->
+    <script>
+      (function () {
+        const links = document.querySelectorAll(".sidebar a[data-section]");
+        const sections = [];
+
+        links.forEach((link) => {
+          const id = link.getAttribute("data-section");
+          const el = document.getElementById(id);
+          if (el) sections.push({ id, el, link });
+        });
+
+        function update() {
+          let current = sections[0];
+          const scrollY = window.scrollY + 60;
+
+          for (const s of sections) {
+            if (s.el.offsetTop <= scrollY) current = s;
+          }
+
+          links.forEach((l) => l.classList.remove("active"));
+          if (current) current.link.classList.add("active");
+        }
+
+        window.addEventListener("scroll", update, { passive: true });
+        update();
+      })();
+    </script>
+  </body>
+</html>
